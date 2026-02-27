@@ -1,0 +1,58 @@
+
+
+<?php
+
+/*
+ *  * Staff
+ *
+ * @category eCourt Service / District Level
+ * @since 23-12-2018
+ * @main_table : staff_t
+ * @function   : Insertion, Updation, Deletion of Staffs
+ */
+
+if (!defined('BASEPATH'))
+    exit('No direct script access allowed');
+
+class Staff extends CI_Controller {
+
+    function index() {
+        $data   =   array(  'title'             => 'Home | Staff',
+                            'is_active'         => 'staff',
+                            'main_heading'      => 'Manage Staff',
+                            'form_heading'      => 'Staff',
+                            'form_sub_heading'  => 'New Entry',
+                            'table_heading'     => 'Staff List',
+                            'breadcrumbs1'      => 'Staff',
+                            'breadcrumbs2'      => 'New Entry'
+                    );
+        $table                  = 'staff_t';
+        $condition              = array('staff_t.is_active'=>'Y');
+        $join                   = array(
+                                    array('table' => 'designation_t', 'condition' => 'staff_t.designation_id = designation_t.id', 'type' => 'left'),
+                                   );
+        $select                 = "designation_id,staff_t.id, designation_name, staff_name, contact_no,email_id,address, district_id ,complex_id, court_id";
+        $data['records']        = $this->CoreModel->selectRecord($select, $table, $condition, $join); 
+        $data['designations']   = $this->CoreModel->selectData('designation_t', '*');
+        $data['district_names'] = $this->CoreModel->selectData('district_t', '*');
+        $data['main_content']   = 'home/form_staffs';
+        $this->load->view('templates/standard', $data);
+    }
+    function crudData($action) {
+        $db_data    = array();
+        $table      = 'staff_t';
+        parse_str($this->input->post()['db_data'], $db_data);
+        if($action == 'Insertion') {
+            $result = $this->CoreModel->insertData($table, $db_data);
+            echo json_encode($result);
+        } else if($action == 'Updation') {
+            $result = $this->CoreModel->updateWhere($table, $db_data, 'id', $db_data['id']);
+            echo json_encode($result);
+        } else if($action == 'Deletion') {
+            $dlete_id = array_keys($db_data);
+            $result   = $this->CoreModel->updateWhere($table, array('is_active' => 'N'), 'id', $dlete_id[0]);
+            echo json_encode($result);
+        }
+    }
+
+}

@@ -1,0 +1,47 @@
+<?php
+
+if (!defined('BASEPATH'))
+    exit('No direct script access allowed');
+
+class MessageInbox extends CI_Controller {
+
+    function index() {
+        $data   =   array(  'title'             => 'Home | Message',
+                            'is_active'         => 'message',
+                            'main_heading'      => 'Manage Messages',
+                            'form_heading'      => 'Message',
+                            'form_sub_heading'  => 'New Entry',
+                            'table_heading'     => 'Message List',
+                            'breadcrumbs1'      => 'Message',
+                            'breadcrumbs2'      => 'New Entry'
+                    );
+        $join                   = array(
+                                    array('table' => 'court_t', 'condition' => 'message_t.message_from = court_t.id', 'type' => 'left'),
+                                   );
+        
+        $select = 'court_name, is_read, message_t.id, subject, content, message_from, DATE_FORMAT(message_t.created_at, "%d-%m-%Y") as send_date';
+        $condition = array('message_t.is_active' => 'Y',  'message_t.message_to' => $this->session->userdata('court_id'));
+        $data['records']        = $this->CoreModel->selectForReport($select,'','message_t',$condition,$join,$sortfield= 'id',$sorttype='DESC',$limit=NULL,$start=NULL,[]);
+        
+        $data['main_content'] = 'home/form_message_folder';
+        $this->load->view('templates/standard', $data);
+    }
+    
+    function crudData($action) {
+        $db_data = array();
+        $table   = 'message_t';
+        parse_str($this->input->post()['db_data'], $db_data);
+        if($action == 'Insertion') {
+            $result = $this->CoreModel->insertData($table, $db_data);
+            echo json_encode($result);
+        } else if($action == 'Updation') {
+            $result = $this->CoreModel->updateWhere($table, $db_data, 'id', $db_data['id']);
+            echo json_encode($result);
+        } else if($action == 'Deletion') {
+            $dlete_id   = array_keys($db_data);
+            $result     = $this->CoreModel->updateWhere($table, array('is_active' => 'N'), 'id', $dlete_id[0]);
+            echo json_encode($result);
+        }
+    }
+
+}

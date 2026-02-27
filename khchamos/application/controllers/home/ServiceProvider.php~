@@ -1,0 +1,72 @@
+
+<?php
+
+/*
+ *  * ServiceProvider
+ *
+ * @category e-Court services/Masters
+ * @since 05-11-2018
+ * @main_table : service_provider_t
+ * @function   : Insertion, Updation, Deletion of Service Providers
+ */
+
+if (!defined('BASEPATH'))
+    exit('No direct script access allowed');
+
+class ServiceProvider extends CI_Controller {
+
+    function index() {
+        $data   =   array(  'title'             => 'Home | Service Provider',
+                            'is_active'         => 'service_provider',
+                            'main_heading'      => 'Manage Service Provider',
+                            'form_heading'      => 'Service Provider',
+                            'form_sub_heading'  => 'New Entry',
+                            'table_heading'     => 'Service Provider List',
+                            'breadcrumbs1'      => 'Service Provider',
+                            'breadcrumbs2'      => 'New Entry'
+                    );
+        $table                  = 'service_provider_t';
+        $condition              = array('service_provider_t.is_active'=>'Y');
+        $join                   = array(
+                                    array('table' => 'district_t', 'condition' => 'service_provider_t.district_id = district_t.id', 'type' => 'left'),
+                                   );
+        $select                 = "service_provider_t.district_id,district_name, service_provider_t.id, service_provider_name, address, pincode, contact_no, email_id";
+        $data['records']        = $this->CoreModel->selectRecord($select, $table, $condition, $join); 
+        $data['district_names'] = $this->CoreModel->selectData('district_t', '*');
+        $data['main_content']   = 'home/form_service_provider';
+        $this->load->view('templates/standard', $data);
+    }
+    function crudData($action) {
+        $db_data = array();
+        $table   = 'service_provider_t';
+        parse_str($this->input->post()['db_data'], $db_data);
+        if($action == 'Insertion') {
+            $result = $this->CoreModel->insertData($table, $db_data);
+            echo json_encode($result);
+        } else if($action == 'Updation') {
+            $result = $this->CoreModel->updateWhere($table, $db_data, 'id', $db_data['id']);
+            echo json_encode($result);
+        } else if($action == 'Deletion') {
+            $dlete_id = array_keys($db_data);
+            $result   = $this->CoreModel->updateWhere($table, array('is_active' => 'N'), 'id', $dlete_id[0]);
+            echo json_encode($result);
+        }
+    }
+    
+    function printPdf() {
+        $table                  = 'service_provider_t';
+        $condition              = array('service_provider_t.is_active'=>'Y');
+        $join                   = array(
+                                    array('table' => 'district_t', 'condition' => 'service_provider_t.district_id = district_t.id', 'type' => 'left'),
+                                   );
+        $select                 = "service_provider_t.district_id,district_name, service_provider_t.id, service_provider_name, address, pincode, contact_no, email_id";
+        $data['records']        = $this->CoreModel->selectRecord($select, $table, $condition, $join);
+        $html                   = $this->load->view('reports/pdf_provider', $data, true);
+        $this->load->helper(array('dompdf'));
+        $print['Attachment']    = false;
+        pdf_create($html, 'ServiceProvider', $print);
+    }
+
+}
+
+
